@@ -1,0 +1,43 @@
+[project]
+  name = "sentry-framework"
+  version = "0.1.0"
+  description = "Sentry — 可复用的人机协作 Agent 运行时脚手架"
+  requires-python = ">=3.11"
+  dependencies = [
+      "fastapi>=0.115",
+      "uvicorn[standard]>=0.32",
+      "sqlalchemy[asyncio]>=2.0",
+      "asyncmy>=0.2.9",
+      "redis>=5.2",
+      "langgraph>=0.2",
+      "langchain-core>=0.3",
+      "openai>=1.50",
+      "pydantic>=2.0",
+      "pydantic-settings>=2.4",
+      "python-dotenv>=1.0",
+      "httpx>=0.28",
+  ]
+
+  [project.optional-dependencies]
+  dev = [
+      "pytest>=8.0",
+      "pytest-asyncio>=0.24",
+  ]
+
+  [tool.pytest.ini_options]
+  asyncio_mode = "auto"
+  testpaths = ["tests"]
+
+  [build-system]
+  requires = ["setuptools>=68"]
+  build-backend = "setuptools.build_meta"
+
+  [tool.setuptools]
+  packages = [
+      "sentry",
+      "sentry.core",
+      "sentry.service",
+      "sentry.api",
+      "sentry.debug",
+      "sentry.models",
+  ]
