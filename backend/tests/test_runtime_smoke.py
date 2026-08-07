@@ -107,7 +107,8 @@ class InMemoryPersist:
 
     async def save_messages(self, session_id, user_msg, assistant_msgs):
         self.messages.append((session_id, "user", user_msg))
-        for text in assistant_msgs:
+        for item in assistant_msgs:
+            text = item[1] if isinstance(item, tuple) else item
             self.messages.append((session_id, "assistant", text))
 
     async def save_feedback(self, session_id, score, comment, status="rated"):

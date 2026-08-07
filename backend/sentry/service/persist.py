@@ -54,14 +54,21 @@ class Persist:
                 return "会话已结束，请刷新页面重新开始"
         return None
 
-    async def save_messages(self, session_id: str, user_msg: str, assistant_msgs: list[str]) -> None:
+    async def save_messages(self, session_id: str, user_msg: str,
+                            assistant_msgs: list[str | tuple[str, str]]) -> None:
+        """assistant_msgs 元素：str 或 (event_id, str)。event_id 为 LangGraph 消息 ID，与 delivered 集合对应。"""
         try:
             async with self.db_factory() as db:
                 db.add(Message(id=str(uuid.uuid4()), session_id=session_id, role="user",
                                content=user_msg, created_at=datetime.now(CHINA_TZ)))
-                for text in assistant_msgs:
+                for item in assistant_msgs:
+                    if isinstance(item, tuple):
+                        event_id, text = item
+                    else:
+                        event_id, text = None, item
                     db.add(Message(id=str(uuid.uuid4()), session_id=session_id, role="assistant",
-                                   content=text, created_at=datetime.now(CHINA_TZ)))
+                                   content=text, event_id=event_id,
+                                   created_at=datetime.now(CHINA_TZ)))
                 await db.commit()
         except Exception as e:
             print(f"[persist] save_messages error: {e}")

@@ -45,18 +45,18 @@ def collect_assistant_entries(state) -> list[tuple[str, str]]:
     return entries
 
 
-async def new_assistant_texts(redis, delivered_key: str, final, streamed: str) -> list[str]:
-    """返回本轮需要补发的非流式 assistant 文本。"""
+async def new_assistant_texts(redis, delivered_key: str, final, streamed: str) -> list[tuple[str, str]]:
+    """返回本轮需要补发的 (消息ID, 文本) 列表；消息ID 同步写入 delivered 集合。"""
     entries = collect_assistant_entries(final)
     delivered = {
         d.decode() if isinstance(d, bytes) else d
         for d in await redis.smembers(delivered_key)
     }
-    new_msgs: list[str] = []
+    new_msgs: list[tuple[str, str]] = []
     for key, text in entries:
         if key in delivered or text in streamed:
             continue
-        new_msgs.append(text)
+        new_msgs.append((key, text))
     if entries:
         await redis.sadd(delivered_key, *[k for k, _ in entries])
         await redis.expire(delivered_key, DELIVERED_TTL)

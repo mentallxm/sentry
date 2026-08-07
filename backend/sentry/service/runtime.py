@@ -11,7 +11,7 @@ import os
 from datetime import datetime
 from langgraph.types import Command
 from sentry.config import CHINA_TZ, settings
-from sentry.core.dedup import new_assistant_texts
+from sentry.core.dedup import collect_assistant_entries, new_assistant_texts
 from sentry.core.registry import ResumeHandler, ResumeRejected
 
 
@@ -225,14 +225,22 @@ class AgentRuntime:
         """返回 (events, event_id, has_interrupt)；events 由调用方逐条 yield。"""
         redis = self.redis
         events: list[dict] = []
-        new_msgs = await new_assistant_texts(redis, self.keys.delivered(session_id), final, streamed)
+        new_entries = await new_assistant_texts(redis, self.keys.delivered(session_id), final, streamed)
+        new_msgs = [text for _, text in new_entries]
         for text in new_msgs:
             event_id += 1
             events.append(self._emit(session_id, _ev("text", text, event_id)))
 
         full_text = streamed + "".join(new_msgs)
         if full_text:
-            await self.persist.save_messages(session_id, user_label, [full_text])
+            # 保存时关联 delivered 集合中的消息 ID（event_id），供调试工具反查
+            entries = collect_assistant_entries(final)
+            streamed_key = next((k for k, t in entries if t == streamed), None)
+            to_save: list[str | tuple[str, str]] = []
+            if streamed:
+                to_save.append((streamed_key, streamed) if streamed_key else streamed)
+            to_save.extend(new_entries)
+            await self.persist.save_messages(session_id, user_label, to_save)
 
         has_interrupt = False
         if final and final.interrupts:
