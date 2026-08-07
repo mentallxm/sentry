@@ -14,3 +14,7 @@ logs/
 # 前端
 node_modules/
 dist/
+
+# 取消根 .gitignore 的 docs/ 忽略（本框架文档需入库）
+!docs/
+!docs/**
