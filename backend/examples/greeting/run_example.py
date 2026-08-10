@@ -17,6 +17,8 @@ from examples.greeting.build import build_runtime
 
 
 async def main() -> None:
+    # Windows 控制台默认 gbk 无法编码 emoji/部分中文 → 强制 utf-8 输出
+    sys.stdout.reconfigure(encoding='utf-8')
     # 首次运行建表（生产可用迁移工具替代）
     async with engine.begin() as conn:
         await conn.run_sync(Base.metadata.create_all)

@@ -141,7 +141,7 @@ class AgentRuntime:
                     pass
             await graph_task
 
-            final = self.graph.get_state(config, subgraphs=True)
+            final = await self.graph.aget_state(config, subgraphs=True)
             events, event_id, has_interrupt = await self._finalize(
                 session_id, final, streamed, event_id,
                 user_label=message, check_resurrect=True)
@@ -202,7 +202,7 @@ class AgentRuntime:
                     pass
             await graph_task
 
-            final = self.graph.get_state(config, subgraphs=True)
+            final = await self.graph.aget_state(config, subgraphs=True)
             user_label = f"[系统操作] {action}"
             if data and data.get("reply"):
                 user_label = data["reply"]
@@ -301,7 +301,7 @@ class AgentRuntime:
         config = {"configurable": {"thread_id": session_id}}
         values, has_next = None, False
         try:
-            final = self.graph.get_state(config)
+            final = await self.graph.aget_state(config)
             values = final.values if final else None
             has_next = bool(final and final.next)
         except Exception:
